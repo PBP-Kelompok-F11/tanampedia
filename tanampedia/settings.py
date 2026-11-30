@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.sites',
     'rest_framework',
+    'corsheaders',
     'allauth',
     'allauth.account',
     'allauth.socialaccount',
@@ -82,6 +83,7 @@ AUTHENTICATION_BACKENDS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -221,6 +223,12 @@ CSRF_TRUSTED_ORIGINS = [
     'https://mohammad-zidane51-tanampedia.pws.cs.ui.ac.id',
     'https://*.pws.cs.ui.ac.id',
     'https://localhost:8000'
+]
+
+# The Flutter web build is hosted on GitHub Pages, a different origin from
+# this API, so browsers block fetch() calls to it without these headers.
+CORS_ALLOWED_ORIGINS = [
+    'https://pbp-kelompok-f11.github.io',
 ]
 
 WHITENOISE_USE_FINDERS = True
