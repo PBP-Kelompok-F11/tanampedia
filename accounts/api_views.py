@@ -1,9 +1,8 @@
 from django.contrib.auth import authenticate
-from django.contrib.auth import login as auth_login
-from django.contrib.auth import logout as auth_logout
 from django.shortcuts import get_object_or_404
 from rest_framework import status
-from rest_framework.authentication import SessionAuthentication
+from rest_framework.authentication import TokenAuthentication
+from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
@@ -24,7 +23,7 @@ def _serialize_profile(profile):
 
 
 @api_view(["POST"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([TokenAuthentication])
 @permission_classes([AllowAny])
 def register(request):
     form = RegisterForm(request.data)
@@ -36,15 +35,17 @@ def register(request):
         }, status=status.HTTP_400_BAD_REQUEST)
 
     user = form.save()
+    token, _ = Token.objects.get_or_create(user=user)
     return Response({
         "status": True,
         "username": user.username,
+        "token": token.key,
         "message": "User berhasil dibuat!",
     }, status=status.HTTP_201_CREATED)
 
 
 @api_view(["POST"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([TokenAuthentication])
 @permission_classes([AllowAny])
 def login(request):
     username = request.data.get("username")
@@ -57,21 +58,22 @@ def login(request):
             "message": "Login gagal, periksa kembali username atau password.",
         }, status=status.HTTP_401_UNAUTHORIZED)
 
-    auth_login(request, user)
+    token, _ = Token.objects.get_or_create(user=user)
     return Response({
         "status": True,
         "username": user.username,
+        "token": token.key,
         "message": "Login sukses!",
         **_serialize_profile(user.profile),
     }, status=status.HTTP_200_OK)
 
 
 @api_view(["POST"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([TokenAuthentication])
 @permission_classes([IsAuthenticated])
 def logout(request):
     username = request.user.username
-    auth_logout(request)
+    request.auth.delete()
     return Response({
         "status": True,
         "username": username,
@@ -80,7 +82,7 @@ def logout(request):
 
 
 @api_view(["GET", "HEAD"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([TokenAuthentication])
 @permission_classes([IsAuthenticated])
 def profile(request):
     return Response({
@@ -91,7 +93,7 @@ def profile(request):
 
 
 @api_view(["GET", "HEAD"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([TokenAuthentication])
 @permission_classes([AllowAny])
 def profile_list(request):
     profiles = Profile.objects.select_related("user").order_by("-pedia_points", "user__username")
@@ -104,7 +106,7 @@ def profile_list(request):
 
 
 @api_view(["GET", "HEAD", "PUT", "PATCH"])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([TokenAuthentication])
 @permission_classes([IsAuthenticatedOrReadOnly])
 def profile_detail(request, profile_id):
     target_profile = get_object_or_404(Profile.objects.select_related("user"), pk=profile_id)
