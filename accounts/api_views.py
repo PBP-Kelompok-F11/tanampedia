@@ -14,6 +14,7 @@ from .serializers import ProfileSerializer
 
 def _serialize_profile(profile):
     return {
+        "id": profile.id,
         "display_name": profile.display_name_or_username,
         "bio": profile.bio,
         "profile_picture_url": profile.profile_picture_url,
