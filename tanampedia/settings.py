@@ -232,6 +232,13 @@ CORS_ALLOWED_ORIGINS = [
     'https://pbp-kelompok-f11.github.io',
 ]
 
+if DEBUG:
+    # Flutter's local dev server (flutter run -d chrome) needs this too.
+    CORS_ALLOWED_ORIGINS += [
+        'http://localhost:8080',
+        'http://127.0.0.1:8080',
+    ]
+
 WHITENOISE_USE_FINDERS = True
 
 # Default primary key field type
