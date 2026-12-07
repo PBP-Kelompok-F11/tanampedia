@@ -26,6 +26,7 @@ urlpatterns = [
     path('', include('accounts.urls')),
     path('', include('main.urls')),
     path('forum/', include('forum.urls')),
+    path('api/forum/', include('forum.api_urls')),
     path('journal/', include('journal.urls')),
     path('api/catalog/', include('api.catalog.urls')),
     path('api/auth/', include('accounts.api_urls')),
