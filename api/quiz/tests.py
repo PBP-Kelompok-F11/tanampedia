@@ -6,6 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from rest_framework import status
+from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
 from accounts.models import Profile
@@ -180,3 +181,36 @@ class QuizApiTests(TestCase):
         body = response.json()
         self.assertEqual(body['result']['is_correct'], False)
         self.assertEqual(body['result']['points_awarded'], 0)
+
+    def test_token_authentication_allows_today_and_answer(self):
+        self.client.force_authenticate(None)
+        auth_token, _ = Token.objects.get_or_create(user=self.user)
+        headers = {'HTTP_AUTHORIZATION': f'Token {auth_token.key}'}
+
+        today_response = self.client.get(API_TODAY, **headers)
+        self.assertEqual(today_response.status_code, status.HTTP_200_OK)
+        today_body = today_response.json()
+        self.assertEqual(today_body['question']['question_id'], self.question.pk)
+        self.assertIsNotNone(today_body['answer_token'])
+
+        correct = self.question.options.filter(is_correct=True).first().pk
+        answer_response = self.client.post(
+            API_ANSWER,
+            {'answer_token': today_body['answer_token'], 'option': correct},
+            format='json',
+            **headers,
+        )
+        self.assertEqual(answer_response.status_code, status.HTTP_200_OK)
+        answer_body = answer_response.json()
+        self.assertEqual(answer_body['result']['is_correct'], True)
+        self.assertEqual(answer_body['result']['points_awarded'], 10)
+        self.assertEqual(Profile.objects.get(user=self.user).pedia_points, 10)
+
+    def test_invalid_auth_token_rejected(self):
+        self.client.force_authenticate(None)
+        headers = {'HTTP_AUTHORIZATION': 'Token invalid-token'}
+
+        today_response = self.client.get(API_TODAY, **headers)
+        answer_response = self.client.post(API_ANSWER, {}, format='json', **headers)
+        self.assertEqual(today_response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(answer_response.status_code, status.HTTP_403_FORBIDDEN)
