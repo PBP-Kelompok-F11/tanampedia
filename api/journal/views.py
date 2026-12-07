@@ -2,7 +2,7 @@ from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404
 from rest_framework import status
-from rest_framework.authentication import SessionAuthentication
+from rest_framework.authentication import TokenAuthentication
 from rest_framework.decorators import (
     api_view, authentication_classes, parser_classes, permission_classes,
 )
@@ -54,7 +54,7 @@ def _journal_data(request, journals, pk):
 
 
 @api_view(['GET', 'HEAD', 'POST'])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([TokenAuthentication])
 @permission_classes([IsAuthenticated])
 @parser_classes([JSONParser])
 def journal_list_create(request):
@@ -71,14 +71,14 @@ def journal_list_create(request):
 
 
 @api_view(['GET', 'HEAD'])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([TokenAuthentication])
 @permission_classes([IsAuthenticated])
 def my_journals(request):
     return _journal_list_response(request, PlantJournal.objects.filter(user=request.user))
 
 
 @api_view(['GET', 'HEAD', 'PUT', 'PATCH', 'DELETE'])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([TokenAuthentication])
 @permission_classes([IsAuthenticated])
 @parser_classes([JSONParser])
 def journal_detail(request, pk):
@@ -102,7 +102,7 @@ def journal_detail(request, pk):
 
 
 @api_view(['GET', 'HEAD', 'POST'])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([TokenAuthentication])
 @permission_classes([IsAuthenticated])
 @parser_classes([JSONParser])
 def entry_list(request, journal_pk):
@@ -122,7 +122,7 @@ def entry_list(request, journal_pk):
 
 
 @api_view(['GET', 'HEAD', 'PUT', 'PATCH', 'DELETE'])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([TokenAuthentication])
 @permission_classes([IsAuthenticated])
 @parser_classes([JSONParser])
 def entry_detail(request, journal_pk, entry_pk):
@@ -148,7 +148,7 @@ def entry_detail(request, journal_pk, entry_pk):
 
 
 @api_view(['POST', 'DELETE'])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([TokenAuthentication])
 @permission_classes([IsAuthenticated])
 def journal_like(request, pk):
     with transaction.atomic():
