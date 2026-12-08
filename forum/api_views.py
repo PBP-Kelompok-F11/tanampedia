@@ -41,13 +41,14 @@ def question_list(request):
     serializer.save(author=request.user)
     return Response(serializer.data, status=status.HTTP_201_CREATED)
 
-@api_view(["GET", "HEAD", "POST"])
+@api_view(["GET", "HEAD", "POST", "PATCH"])
 @authentication_classes([TokenAuthentication, CsrfExemptSessionAuthentication])
 @permission_classes([IsAuthorOrReadOnly])
 def answer_list(request, pk):
     question = get_object_or_404(
         Question.objects.select_related("author", "author__profile"), pk=pk
     )
+
     if request.method in ("GET", "HEAD"):
         answers = (
             question.answers
@@ -61,11 +62,46 @@ def answer_list(request, pk):
             .prefetch_related("upvotes")
             .order_by("-created_at")
         )
-
         serializer = AnswerSerializer(
             answers, many=True, context={"request": request}
         )
         return Response({"results": serializer.data})
+
+    if request.method == "PATCH":
+        answer_id = request.data.get("answer_id")
+        if not answer_id:
+            return Response(
+                {"error": "answer_id wajib disertakan untuk mengubah komentar."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        answer = get_object_or_404(
+            Answer.objects.select_related(
+                "author",
+                "author__profile",
+                "question",
+                "question__author",
+                "question__author__profile",
+            ),
+            pk=answer_id,
+            question=question,
+        )
+
+        if answer.author != request.user:
+            return Response(
+                {"error": "Anda tidak memiliki izin untuk mengubah komentar ini."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        serializer = AnswerSerializer(
+            answer,
+            data=request.data,
+            partial=True,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
     serializer = AnswerSerializer(data=request.data, context={"request": request})
     serializer.is_valid(raise_exception=True)
