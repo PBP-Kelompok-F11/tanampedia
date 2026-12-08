@@ -5,7 +5,7 @@ from django.db.models import Count, Q
 from django.views.decorators.cache import never_cache
 
 from rest_framework import status
-from rest_framework.authentication import SessionAuthentication
+from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 from rest_framework.decorators import (
     api_view, authentication_classes, parser_classes, permission_classes,
 )
@@ -46,7 +46,7 @@ def _status_payload(day, success, result):
 
 
 @api_view(['GET', 'HEAD'])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([SessionAuthentication, TokenAuthentication])
 @permission_classes([IsAuthenticated])
 @never_cache
 def quiz_today(request):
@@ -72,7 +72,7 @@ def quiz_today(request):
 
 
 @api_view(['POST'])
-@authentication_classes([SessionAuthentication])
+@authentication_classes([SessionAuthentication, TokenAuthentication])
 @permission_classes([IsAuthenticated])
 @parser_classes([JSONParser, FormParser])
 def quiz_answer(request):
